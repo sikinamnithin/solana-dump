@@ -1,0 +1,30 @@
+# Anchor framework configuration file
+# This tells Anchor how to build and deploy your Solana programs
+
+[features]
+# Seeds feature allows us to use Program Derived Addresses (PDAs)
+seeds = false
+# Skip local validator - we'll use devnet or localnet manually
+skip-lint = false
+
+[programs.localnet]
+# This maps your program name to its program ID
+# The program ID is the on-chain address of your deployed program
+counter = "Fg6PaFpoGXkYsidMpWTK6W2BeZ7FEfcYkg476zPFsLnS"
+
+[programs.devnet]
+counter = "Fg6PaFpoGXkYsidMpWTK6W2BeZ7FEfcYkg476zPFsLnS"
+
+[registry]
+# Where to publish programs (like npm registry for Solana)
+url = "https://api.apr.dev"
+
+[provider]
+# Configuration for connecting to Solana cluster
+cluster = "Localnet"  # Can be: Localnet, Devnet, Testnet, or Mainnet
+# Wallet path - your keypair file for signing transactions
+wallet = "~/.config/solana/id.json"
+
+[scripts]
+# Custom scripts you can run with `anchor run <script-name>`
+test = "yarn run ts-mocha -p ./tsconfig.json -t 1000000 tests/**/*.ts"

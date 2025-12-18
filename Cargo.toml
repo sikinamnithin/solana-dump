@@ -1,0 +1,17 @@
+# Rust workspace configuration
+# A workspace allows you to manage multiple related Rust packages
+
+[workspace]
+# List all program directories here
+members = [
+    "programs/*"
+]
+
+[profile.release]
+# Optimize for small binary size (important for Solana programs)
+# Solana has strict limits on program size
+overflow-checks = true
+lto = "fat"           # Link-Time Optimization - makes binary smaller
+codegen-units = 1     # Better optimization, slower compile
+opt-level = "z"       # Optimize for size
+strip = true          # Remove debug symbols

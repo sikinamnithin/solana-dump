@@ -1,0 +1,24 @@
+[package]
+name = "counter"
+version = "0.1.0"
+description = "A simple counter program to learn Solana development"
+edition = "2021"
+
+[lib]
+# This tells Cargo to build a dynamic system library
+# Solana programs are compiled to BPF (Berkeley Packet Filter) bytecode
+crate-type = ["cdylib", "lib"]
+name = "counter"
+
+[features]
+# Features that can be enabled/disabled during compilation
+no-entrypoint = []      # Used for testing
+no-idl = []            # Skip IDL generation
+no-log-ix-name = []    # Skip logging instruction names
+cpi = ["no-entrypoint"] # Enable Cross-Program Invocation
+default = []
+
+[dependencies]
+# Anchor framework - the most popular framework for Solana development
+# It provides macros and utilities that make development much easier
+anchor-lang = "0.29.0"

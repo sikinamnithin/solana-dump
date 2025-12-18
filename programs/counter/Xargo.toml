@@ -1,0 +1,5 @@
+# Xargo configuration for cross-compiling to BPF
+# BPF (Berkeley Packet Filter) is the bytecode format Solana uses
+
+[target.bpfel-unknown-unknown.dependencies.std]
+features = []

@@ -1,0 +1,34 @@
+# Anchor build artifacts
+.anchor
+target/
+dist/
+
+# Node.js
+node_modules/
+package-lock.json
+yarn.lock
+
+# IDL and types (can be regenerated)
+target/idl/
+target/types/
+
+# Test ledger
+test-ledger/
+
+# Keys (NEVER commit private keys!)
+*.json
+!package.json
+!tsconfig.json
+
+# System files
+.DS_Store
+*.swp
+*.swo
+*~
+
+# Logs
+*.log
+
+# Environment variables
+.env
+.env.local
