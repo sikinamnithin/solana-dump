@@ -5,7 +5,7 @@ use anchor_lang::prelude::*;
 // This is your program's on-chain address
 // It uniquely identifies your program on the Solana blockchain
 // You can generate a new one with: anchor keys list
-declare_id!("Fg6PaFpoGXkYsidMpWTK6W2BeZ7FEfcYkg476zPFsLnS");
+declare_id!("2wDfpTTE35CggFG1x8reDnSS9Ct7vy6tsskKzagYpcbj");
 
 /// MAIN PROGRAM MODULE
 /// The #[program] macro marks this as the main module containing your program's instructions
