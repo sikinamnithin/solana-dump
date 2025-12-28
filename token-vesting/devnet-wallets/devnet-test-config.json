@@ -1,0 +1,36 @@
+{
+  "network": "devnet",
+  "rpcUrl": "https://api.devnet.solana.com",
+  "programId": "YX7NekYqBdajibeV4uvToKjsNtgxCPQxJpPX2dJyS9X",
+  "tokenMint": "AfLDWnWoBoXepiwkeDPq5jb7psUHT2zepHFA9MSS5Q31",
+  "companyWallet": {
+    "publicKey": "GQvYpnH1JKZ6P7SKQSSxh2i5151BYMSP9sy8z6MQTmQZ",
+    "keypairPath": "~/Desktop/devnet-wallet.json",
+    "solBalance": "~0.025 SOL",
+    "tokenBalance": "1,000,000 tokens",
+    "role": "Creates vesting schedules (company/employer)"
+  },
+  "beneficiaryWallet": {
+    "publicKey": "DYBytQCXVwDZmHi1kAe3t3D8kBWvZZypacJa8YBZmMbe",
+    "keypairPath": "~/Desktop/beneficiary-wallet.json",
+    "solBalance": "1 SOL",
+    "tokenBalance": "0 tokens (will receive via vesting)",
+    "tokenAccount": "A9cyeT7Gfpp97yP8ktj1fJ3EUfyTPrr5XnbeSw5HghjT",
+    "role": "Receives and claims vested tokens (employee/investor)",
+    "seedPhrase": "rural thrive climb model foil motor car rose clap online gossip mistake"
+  },
+  "testingInstructions": {
+    "step1": "Import company wallet (~/Desktop/devnet-wallet.json) into Phantom or use CLI",
+    "step2": "Open the frontend app and connect with company wallet",
+    "step3": "Create vesting schedule with beneficiary address: DYBytQCXVwDZmHi1kAe3t3D8kBWvZZypacJa8YBZmMbe",
+    "step4": "Copy the vesting schedule PDA from console logs",
+    "step5": "Switch to beneficiary wallet (import ~/Desktop/beneficiary-wallet.json)",
+    "step6": "Use 'Claim Tokens' tab with the vesting schedule address",
+    "step7": "Claim unlocked tokens after vesting period"
+  },
+  "importToPhantom": {
+    "note": "To import keypair to Phantom wallet, you need the private key in base58 format",
+    "command": "Use: bs58 encode < ~/Desktop/beneficiary-wallet.json (requires bs58 tool)",
+    "alternative": "Or use Phantom's JSON import feature directly"
+  }
+}
