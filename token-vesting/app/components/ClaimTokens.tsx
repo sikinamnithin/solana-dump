@@ -37,6 +37,7 @@ export function ClaimTokens() {
 
       const program = new Program(idl as any, provider);
 
+      // @ts-ignore - IDL types are correct at runtime
       const vestingSchedule = await program.account.vestingSchedule.fetch(
         new PublicKey(vestingScheduleAddress)
       );
@@ -102,9 +103,11 @@ export function ClaimTokens() {
 
       const vestingSchedulePubkey = new PublicKey(vestingScheduleAddress);
 
-      const [vaultPda] = PublicKey.findProgramAddressSync(
-        [Buffer.from('vault'), vestingSchedulePubkey.toBuffer()],
-        PROGRAM_ID
+      // Vault is an Associated Token Account owned by the vesting schedule PDA
+      const vaultPda = await getAssociatedTokenAddress(
+        TOKEN_MINT,
+        vestingSchedulePubkey,
+        true // allowOwnerOffCurve - PDAs are off-curve addresses
       );
 
       const beneficiaryTokenAccount = await getAssociatedTokenAddress(
@@ -112,6 +115,7 @@ export function ClaimTokens() {
         wallet.publicKey
       );
 
+      // @ts-ignore - IDL types are correct at runtime
       const tx = await program.methods
         .claim()
         .accounts({

@@ -1,9 +1,9 @@
 'use client';
 
 import { useConnection, useWallet } from '@solana/wallet-adapter-react';
-import { PublicKey, SystemProgram, Keypair } from '@solana/web3.js';
-import { Program, AnchorProvider, BN, web3 } from '@coral-xyz/anchor';
-import { TOKEN_PROGRAM_ID, getAssociatedTokenAddress, createAssociatedTokenAccountInstruction } from '@solana/spl-token';
+import { PublicKey, SystemProgram } from '@solana/web3.js';
+import { Program, AnchorProvider, BN } from '@coral-xyz/anchor';
+import { TOKEN_PROGRAM_ID, getAssociatedTokenAddress } from '@solana/spl-token';
 import { useState } from 'react';
 import idl from '../token_vesting.json';
 
@@ -18,10 +18,26 @@ export function CreateVesting() {
   const [amount, setAmount] = useState('');
   const [startTime, setStartTime] = useState('');
   const [cliffDuration, setCliffDuration] = useState('');
+  const [cliffUnit, setCliffUnit] = useState<'seconds' | 'minutes' | 'hours' | 'days'>('days');
   const [vestingDuration, setVestingDuration] = useState('');
+  const [vestingUnit, setVestingUnit] = useState<'seconds' | 'minutes' | 'hours' | 'days'>('days');
   const [revocable, setRevocable] = useState(true);
   const [status, setStatus] = useState('');
   const [loading, setLoading] = useState(false);
+
+  // Convert time to seconds based on unit
+  const convertToSeconds = (value: string, unit: 'seconds' | 'minutes' | 'hours' | 'days'): number => {
+    const num = parseFloat(value);
+    if (isNaN(num)) return 0;
+
+    switch (unit) {
+      case 'seconds': return num;
+      case 'minutes': return num * 60;
+      case 'hours': return num * 3600;
+      case 'days': return num * 86400;
+      default: return num;
+    }
+  };
 
   const createVestingSchedule = async () => {
     if (!wallet.publicKey || !wallet.signTransaction) {
@@ -41,12 +57,24 @@ export function CreateVesting() {
 
       const program = new Program(idl as any, provider);
 
-      const vestingScheduleKeypair = Keypair.generate();
       const beneficiaryPubkey = new PublicKey(beneficiary);
 
-      const [vaultPda] = PublicKey.findProgramAddressSync(
-        [Buffer.from('vault'), vestingScheduleKeypair.publicKey.toBuffer()],
+      // Derive the vesting schedule PDA (not a random keypair!)
+      const [vestingSchedulePda] = PublicKey.findProgramAddressSync(
+        [
+          Buffer.from('vesting'),
+          wallet.publicKey.toBuffer(),
+          beneficiaryPubkey.toBuffer(),
+          TOKEN_MINT.toBuffer()
+        ],
         PROGRAM_ID
+      );
+
+      // Vault is an Associated Token Account owned by the vesting schedule PDA
+      const vaultPda = await getAssociatedTokenAddress(
+        TOKEN_MINT,
+        vestingSchedulePda,
+        true // allowOwnerOffCurve - PDAs are off-curve addresses
       );
 
       const companyTokenAccount = await getAssociatedTokenAddress(
@@ -54,38 +82,36 @@ export function CreateVesting() {
         wallet.publicKey
       );
 
-      const beneficiaryTokenAccount = await getAssociatedTokenAddress(
-        TOKEN_MINT,
-        beneficiaryPubkey
-      );
-
       const currentTime = Math.floor(Date.now() / 1000);
       const startTimestamp = startTime ? new Date(startTime).getTime() / 1000 : currentTime + 60;
 
+      const cliffSeconds = convertToSeconds(cliffDuration, cliffUnit);
+      const vestingSeconds = convertToSeconds(vestingDuration, vestingUnit);
+
+      // @ts-ignore - IDL types are correct at runtime
       const tx = await program.methods
         .createVesting(
           new BN(parseFloat(amount) * 1e9),
           new BN(Math.floor(startTimestamp)),
-          new BN(parseInt(cliffDuration)),
-          new BN(parseInt(vestingDuration)),
+          new BN(cliffSeconds),
+          new BN(vestingSeconds),
           revocable
         )
         .accounts({
           company: wallet.publicKey,
           beneficiary: beneficiaryPubkey,
-          vestingSchedule: vestingScheduleKeypair.publicKey,
+          vestingSchedule: vestingSchedulePda,
           vault: vaultPda,
           mint: TOKEN_MINT,
           companyTokenAccount,
-          beneficiaryTokenAccount,
           tokenProgram: TOKEN_PROGRAM_ID,
           systemProgram: SystemProgram.programId,
         })
-        .signers([vestingScheduleKeypair])
         .rpc();
 
       setStatus(`Success! Vesting schedule created. TX: ${tx}`);
-      console.log('Vesting Schedule:', vestingScheduleKeypair.publicKey.toString());
+      console.log('Vesting Schedule PDA:', vestingSchedulePda.toString());
+      console.log('Vault PDA:', vaultPda.toString());
       console.log('Transaction:', tx);
 
       setBeneficiary('');
@@ -169,40 +195,78 @@ export function CreateVesting() {
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
           <div>
             <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: '500' }}>
-              Cliff Duration (seconds)
+              Cliff Duration
             </label>
-            <input
-              type="number"
-              value={cliffDuration}
-              onChange={(e) => setCliffDuration(e.target.value)}
-              placeholder="86400 (1 day)"
-              style={{
-                width: '100%',
-                padding: '0.75rem',
-                border: '2px solid #e5e7eb',
-                borderRadius: '8px',
-                fontSize: '1rem'
-              }}
-            />
+            <div style={{ display: 'flex', gap: '0.5rem' }}>
+              <input
+                type="number"
+                value={cliffDuration}
+                onChange={(e) => setCliffDuration(e.target.value)}
+                placeholder="1"
+                style={{
+                  flex: 2,
+                  padding: '0.75rem',
+                  border: '2px solid #e5e7eb',
+                  borderRadius: '8px',
+                  fontSize: '1rem'
+                }}
+              />
+              <select
+                value={cliffUnit}
+                onChange={(e) => setCliffUnit(e.target.value as any)}
+                style={{
+                  flex: 1,
+                  padding: '0.75rem',
+                  border: '2px solid #e5e7eb',
+                  borderRadius: '8px',
+                  fontSize: '1rem',
+                  background: 'white'
+                }}
+              >
+                <option value="seconds">Seconds</option>
+                <option value="minutes">Minutes</option>
+                <option value="hours">Hours</option>
+                <option value="days">Days</option>
+              </select>
+            </div>
           </div>
 
           <div>
             <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: '500' }}>
-              Vesting Duration (seconds)
+              Vesting Duration
             </label>
-            <input
-              type="number"
-              value={vestingDuration}
-              onChange={(e) => setVestingDuration(e.target.value)}
-              placeholder="2592000 (30 days)"
-              style={{
-                width: '100%',
-                padding: '0.75rem',
-                border: '2px solid #e5e7eb',
-                borderRadius: '8px',
-                fontSize: '1rem'
-              }}
-            />
+            <div style={{ display: 'flex', gap: '0.5rem' }}>
+              <input
+                type="number"
+                value={vestingDuration}
+                onChange={(e) => setVestingDuration(e.target.value)}
+                placeholder="30"
+                style={{
+                  flex: 2,
+                  padding: '0.75rem',
+                  border: '2px solid #e5e7eb',
+                  borderRadius: '8px',
+                  fontSize: '1rem'
+                }}
+              />
+              <select
+                value={vestingUnit}
+                onChange={(e) => setVestingUnit(e.target.value as any)}
+                style={{
+                  flex: 1,
+                  padding: '0.75rem',
+                  border: '2px solid #e5e7eb',
+                  borderRadius: '8px',
+                  fontSize: '1rem',
+                  background: 'white'
+                }}
+              >
+                <option value="seconds">Seconds</option>
+                <option value="minutes">Minutes</option>
+                <option value="hours">Hours</option>
+                <option value="days">Days</option>
+              </select>
+            </div>
           </div>
         </div>
 
